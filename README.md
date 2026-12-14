@@ -42,11 +42,16 @@ changes to the dataset.
 
 3. **Modern Local Web Viewer (`index.html`):**
    - **Offline-ready & Self-contained**: Embedded JSON dataset, no internet or server required.
-   - **Real-time instant search**: Search across English, Arabic, Narrator, or Hadith reference.
-   - **Category & Collection filter pills**: Filter by specific virtue or book.
+   - **Real-time instant search**: Search across English, Arabic, narrator, grade, chapter, or reference. Arabic matching ignores *tashkīl* and letter variants (أ/إ/آ → ا, ة → ه, ى → ي); multiple words must all match; matches are highlighted. Press `/` to focus search and `Esc` to clear.
+   - **Category & Collection filters**: Filter by specific virtue or book.
+   - **Shareable state**: Search and filters are kept in the URL (`?q=…&cat=…&col=…&saved=1`), and each hadith has a permalink (`#h-bukhari-1773`) copyable with the `#` button.
    - **Bookmarking**: Save your favorite hadiths locally using browser storage.
-   - **One-click Copy**: Easily copy formatted Arabic and English text with reference citation to your clipboard.
-   - **Dark / Light mode**: Responsive, elegant theme with Amiri Arabic typography.
+   - **One-click Copy**: Copy Arabic and English text with grade and reference citation.
+   - **Dark / Light mode**: Persisted theme with Amiri Arabic typography.
+   - **Accessible**: Labelled controls, `aria-pressed` toggles, live result counts, skip link, visible focus, `lang`/`dir` on Arabic text, reduced-motion support.
+   - Weak grades are marked in amber; secondary references without a direct Sunnah.com page are labelled instead of linking to the site root.
+
+   Styling and fonts load from CDNs; the data and search work without them.
 
 ---
 
@@ -101,6 +106,18 @@ To rebuild `index.html` with the updated dataset:
 ```bash
 python3 build_web.py
 ```
+
+### Tests
+
+```bash
+python3 -m unittest tests.test_dataset tests.test_build_web   # data validation + build
+pip install playwright && python3 -m playwright install chromium
+python3 -m unittest tests.test_viewer                         # browser tests (offline)
+```
+
+`test_dataset` validates the schema, unique ids, Sunnah.com URLs, Arabic
+text, category consistency, and that the CSV/Markdown mirror the JSON.
+`test_build_web` fails if `index.html` is stale. CI runs all three.
 
 ---
 
