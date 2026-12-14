@@ -8,6 +8,7 @@ so dataset text can never inject markup or script into the page.
 """
 import json
 import os
+import re
 import sys
 from html import escape
 from pathlib import Path
@@ -87,10 +88,9 @@ def render(hadiths, audio_section=""):
         "@@NUM_CATEGORIES@@": str(len({h["category"] for h in hadiths})),
         "@@NUM_COLLECTIONS@@": str(len({h["collection"] for h in hadiths})),
     }
-    html = HTML_TEMPLATE
-    for token, value in replacements.items():
-        html = html.replace(token, value)
-    return html
+    # One pass over the template, so tokens inside inserted values are never expanded.
+    pattern = re.compile("|".join(re.escape(token) for token in replacements))
+    return pattern.sub(lambda m: replacements[m.group(0)], HTML_TEMPLATE)
 
 
 def build(root=ROOT, out_html=None):

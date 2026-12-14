@@ -44,6 +44,16 @@ class BuildWebTests(unittest.TestCase):
         self.assertEqual(html.lower().count("<script>alert"), 0)
         self.assertEqual(extract_embedded(html), [record])
 
+    def test_template_tokens_in_data_are_left_alone(self):
+        record = {
+            "id": "x:1",
+            "category": "c",
+            "collection": "k",
+            "english_text": "@@AUDIO_SECTION@@ @@TOTAL@@",
+        }
+        html = build_web.render([record], "<section>audio</section>")
+        self.assertEqual(extract_embedded(html), [record])
+
     def test_no_unreplaced_tokens(self):
         html = build_web.render([{"id": "x:1", "category": "c", "collection": "k"}])
         self.assertNotIn("@@", html)
