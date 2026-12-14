@@ -133,6 +133,25 @@ class NarrationTests(unittest.TestCase):
             with self.assertRaisesRegex(FileNotFoundError, "requires"):
                 narration.reuse_verified_chapters([], Path(temporary), Path(temporary))
 
+    def test_validate_only_does_not_write_files(self):
+        with patch.object(sys, "argv", ["generate_malayalam.py", "--validate-only"]), \
+                patch.object(Path, "write_text", side_effect=AssertionError("wrote file")):
+            narration.main()
+
+    def test_validate_only_fails_when_full_text_is_stale(self):
+        real_read = Path.read_text
+
+        def stale_read(path, *args, **kwargs):
+            if path.name == f"{narration.FULL_STEM}.txt":
+                return "stale"
+            return real_read(path, *args, **kwargs)
+
+        with patch.object(sys, "argv", ["generate_malayalam.py", "--validate-only"]), \
+                patch.object(Path, "read_text", stale_read), \
+                patch.object(Path, "write_text", side_effect=AssertionError("wrote file")):
+            with self.assertRaisesRegex(SystemExit, "out of date"):
+                narration.main()
+
 
 if __name__ == "__main__":
     unittest.main()
