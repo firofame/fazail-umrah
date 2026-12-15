@@ -217,13 +217,19 @@ def main() -> None:
         print(f"Validated {stem}: {len(text)} characters", flush=True)
     full_text = "\n".join(texts.values())
     full_path = ROOT / "data/tts" / f"{FULL_STEM}.txt"
-    full_path.write_text(full_text, encoding="utf-8")
     if args.validate_only:
+        current = full_path.read_text(encoding="utf-8") if full_path.exists() else None
+        if current != full_text:
+            raise SystemExit(
+                f"{full_path} is out of date with the chapter files; "
+                "run without --validate-only to regenerate it."
+            )
         print(
             f"All {len(chapters)} chapters and {len(reviews)} new source reviews "
             "passed Malayalam TTS checks. No API calls made."
         )
         return
+    full_path.write_text(full_text, encoding="utf-8")
 
     sys.path.insert(0, str(TTS_PROJECT))
     import tts

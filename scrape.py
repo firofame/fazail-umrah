@@ -12,6 +12,7 @@ import json
 import csv
 import time
 import os
+import sys
 
 HADITH_ENTRIES = [
     # Category 1: Expiation of Sins Between Two Umrahs
@@ -366,8 +367,14 @@ HADITH_ENTRIES = [
 def fetch_html(url_path):
     url = f"https://sunnah.com{url_path}"
     headers = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    cmd = ["curl", "-s", "-A", headers, url]
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, timeout=30)
+    cmd = ["curl", "-fsS", "-A", headers, url]
+    res = subprocess.run(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30
+    )
+    if res.returncode != 0:
+        raise RuntimeError(
+            f"curl failed for {url} (exit {res.returncode}): {res.stderr.strip()}"
+        )
     return res.stdout
 
 def clean_text(raw_html):
@@ -469,12 +476,22 @@ def parse_hadith_page(url_path, category, category_arabic):
         "sunnah_url": f"https://sunnah.com{url_path}"
     }
 
-def main():
-    output_dir = os.path.dirname(os.path.abspath(__file__))
+def merge_records(existing, scraped):
+    """Update existing records by id and append new ones, keeping any
+    records (e.g. those added by update_dataset.py) that were not scraped."""
+    scraped_by_id = {r["id"]: r for r in scraped}
+    merged = [scraped_by_id.pop(r["id"], r) for r in existing]
+    merged.extend(r for r in scraped if r["id"] in scraped_by_id)
+    return merged
+
+
+def main(output_dir=None):
+    output_dir = output_dir or os.path.dirname(os.path.abspath(__file__))
     print(f"Scraping Fazail of Umrah from Sunnah.com into: {output_dir}")
 
     all_data = []
     seen = set()
+    failures = []
 
     for item in HADITH_ENTRIES:
         path = item["url_path"]
@@ -488,17 +505,30 @@ def main():
                 print(f"  [SUCCESS] {hadith_data['reference']} ({hadith_data['category']})")
             else:
                 print(f"  [WARNING] Partial data for {path}")
+                failures.append(path)
             # polite throttle
             time.sleep(0.3)
         except Exception as e:
             print(f"  [ERROR] Failed {path}: {e}")
+            failures.append(path)
+
+    print(f"\nTotal Hadiths Successfully Scraped: {len(all_data)}")
+    if failures:
+        print(
+            f"Aborting: {len(failures)} entries failed ({', '.join(failures)}). "
+            "Dataset files were not modified."
+        )
+        sys.exit(1)
 
     data_dir = os.path.join(output_dir, "data")
     os.makedirs(data_dir, exist_ok=True)
-    print(f"\nTotal Hadiths Successfully Scraped: {len(all_data)}")
+    json_path = os.path.join(data_dir, "fazail_umrah.json")
+    if os.path.exists(json_path):
+        with open(json_path, encoding="utf-8") as f:
+            all_data = merge_records(json.load(f), all_data)
+    print(f"Total Hadiths after merge: {len(all_data)}")
 
     # 1. Save JSON
-    json_path = os.path.join(data_dir, "fazail_umrah.json")
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(all_data, f, ensure_ascii=False, indent=2)
     print(f"Saved JSON: {json_path}")
