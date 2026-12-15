@@ -164,6 +164,21 @@ class ViewerTests(unittest.TestCase):
         self.open(f"?q=zzzzqqqq#{anchor}")
         self.assertEqual(self.page.locator(f"#{anchor}").count(), 1)
 
+    def test_highlight_inside_expanded_character_is_not_empty(self):
+        # "ﷺ" folds to "صلى الله عليه وسلم"; a match ending inside that
+        # expansion must still highlight the source character.
+        self.open()
+        self.search("صلى")
+        self.assertGreater(self.page.locator("mark.hl").count(), 0)
+        empty = self.page.evaluate(
+            "[...document.querySelectorAll('mark.hl')].filter(m => !m.textContent).length"
+        )
+        self.assertEqual(empty, 0)
+
+    def test_malformed_hash_does_not_throw(self):
+        self.open("#h-%E0")  # tearDown asserts no page errors
+        self.assertEqual(self.cards().count(), len(HADITHS))
+
     def test_icon_buttons_have_accessible_names(self):
         self.open()
         unnamed = self.page.evaluate(

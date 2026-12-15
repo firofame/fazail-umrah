@@ -441,20 +441,22 @@
       if (!terms.length || !text) return esc(text);
       let norm = '';
       const map = [];
+      const mapEnd = [];
       for (let i = 0; i < text.length;) {
         const cp = text.codePointAt(i);
         const ch = String.fromCodePoint(cp);
         const n = normalize(ch);
-        for (let k = 0; k < n.length; k++) { norm += n[k]; map.push(i); }
+        for (let k = 0; k < n.length; k++) { norm += n[k]; map.push(i); mapEnd.push(i + ch.length); }
         i += ch.length;
       }
       const ranges = [];
       for (const t of terms) {
         let from = 0, idx;
         while ((idx = norm.indexOf(t, from)) !== -1) {
+          // A match may end inside one source character's expansion (e.g. ﷺ),
+          // so end after the source character holding the last matched char.
           const start = map[idx];
-          const endIdx = idx + t.length;
-          const end = endIdx < map.length ? map[endIdx] : text.length;
+          const end = mapEnd[idx + t.length - 1];
           ranges.push([start, end]);
           from = idx + Math.max(t.length, 1);
         }
@@ -837,7 +839,8 @@
     render();
 
     const focusHashTarget = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
+      let id;
+      try { id = decodeURIComponent(window.location.hash.slice(1)); } catch (e) { return; }
       if (!id) return;
       let el = document.getElementById(id);
       if (!el && id.startsWith('h-') && (state.category !== 'ALL' || state.collection !== 'ALL' || state.query || state.bookmarksOnly)) {
