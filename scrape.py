@@ -14,354 +14,151 @@ import time
 import os
 import sys
 
+# (English category, Arabic category, sunnah.com paths)
+CATEGORIES = [
+    (
+        "Expiation of Sins Between Two Umrahs",
+        "العمرة إلى العمرة كفارة لما بينهما",
+        [
+            "/bukhari:1773", "/muslim:1349a", "/tirmidhi:933", "/nasai:2629",
+            "/ibnmajah:2888", "/riyadussalihin:1275", "/mishkat:2526",
+        ],
+    ),
+    (
+        "Removal of Poverty and Sins via Alternating Hajj & Umrah",
+        "نفي الفقر والذنوب بالمتابعة بين الحج والعمرة",
+        [
+            "/tirmidhi:810", "/nasai:2630", "/nasai:2631", "/ibnmajah:2887",
+            "/mishkat:2524", "/mishkat:2525",
+        ],
+    ),
+    (
+        "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
+        "عمرة في رمضان تعدل حجة مع النبي ﷺ",
+        [
+            "/bukhari:1782", "/bukhari:1863", "/muslim:1256", "/tirmidhi:939",
+            "/abudawud:1988", "/nasai:2117", "/ibnmajah:2991", "/mishkat:2530",
+        ],
+    ),
+    (
+        "Performers of Umrah are the Honored Delegation of Allah (Wafdullah)",
+        "المعتمرون وفد الله (مستجابو الدعاء ومغفورو الذنب)",
+        [
+            "/ibnmajah:2893", "/nasai:2625", "/nasai:3121", "/mishkat:2536",
+        ],
+    ),
+    (
+        "Umrah is the Jihad of Women, the Elderly, and the Weak",
+        "العمرة جهاد الضعفاء والنساء وكبار السن (جهاد لا قتال فيه)",
+        [
+            "/bukhari:1520", "/bukhari:2875", "/nasai:2626", "/ibnmajah:2901",
+            "/bulugh:709",
+        ],
+    ),
+    (
+        "Reward of Umrah is According to Hardship and Expenditure",
+        "أجر العمرة على قدر النصب والنفقة",
+        [
+            "/bukhari:1787", "/ibnmajah:3000",
+        ],
+    ),
+    (
+        "Virtues of Tawaf and Touching the Sacred Corners during Umrah",
+        "فضل الطواف بالبيت واستلام الحجر والركن اليماني",
+        [
+            "/tirmidhi:959", "/nasai:2919", "/mishkat:2579",
+        ],
+    ),
+    (
+        "Supplication and Blessed Return from Umrah",
+        "دعاء وفضل الرجوع من العمرة",
+        [
+            "/bukhari:1797", "/muslim:1342",
+        ],
+    ),
+    (
+        "Universal Chorus of the Talbiyah (Cosmic Resonance with Rocks and Trees)",
+        "عظيم فضل التلبية ومشاركة الكائنات من حجر وشجر",
+        [
+            "/ibnmajah:2921", "/tirmidhi:828",
+        ],
+    ),
+    (
+        "Perpetual Reward for One Who Dies on Umrah or in Ihram",
+        "ثواب من مات معتمراً أو في حال الإحرام يبعث ملبياً",
+        [
+            "/bukhari:1265", "/muslim:1206a",
+        ],
+    ),
+    (
+        "Seeking the Supplication of the Umrah Pilgrim",
+        "طلب الدعاء من المعتمر واستجابة دعائه",
+        [
+            "/tirmidhi:3562", "/abudawud:1498", "/riyadussalihin:713",
+        ],
+    ),
+    (
+        "Threefold Mercy & Supplication for Shaving the Head (Halq)",
+        "فضل الحلق والتقصير وتثليث الرحمة للمحلقين",
+        [
+            "/bukhari:1727", "/bukhari:1728", "/muslim:1301",
+        ],
+    ),
+    (
+        "Virtues of Sa'i & Counting Tawaf Circuits as Freeing Slaves",
+        "فضل السعي بين الصفا والمروة وإحصاء الطواف كعتق الرقاب",
+        [
+            "/ibnmajah:2956",
+        ],
+    ),
+    (
+        "Entering Ihram from Masjid al-Aqsa to the Sacred Mosque",
+        "الإهلال بالعمرة من المسجد الأقصى ومغفرة الذنوب",
+        [
+            "/abudawud:1741", "/ibnmajah:3001",
+        ],
+    ),
+    (
+        "Heavenly Origin and Day of Resurrection Testimony of the Black Stone",
+        "أصل الحجر الأسود من الجنة وشهادته لمن استلمه يوم القيامة",
+        [
+            "/tirmidhi:877", "/tirmidhi:961", "/ibnmajah:2944",
+        ],
+    ),
+    (
+        "Miracle, Nourishment & Cure of Zamzam Water",
+        "بركة ماء زمزم والشرب بنية الاستجابة والشفاء",
+        [
+            "/ibnmajah:3062", "/muslim:2473",
+        ],
+    ),
+    (
+        "100,000x Multiplied Prayer in Masjid al-Haram during Umrah",
+        "مضاعفة الصلاة في المسجد الحرام بمائة ألف صلاة",
+        [
+            "/ibnmajah:1406",
+        ],
+    ),
+    (
+        "The Prophet's Sunnah of Four Umrahs in Dhu al-Qa'dah",
+        "سنة النبي ﷺ في أداء العمرة في ذي القعدة",
+        [
+            "/bukhari:1778", "/muslim:1253a",
+        ],
+    ),
+    (
+        "Deeds Equivalent to the Complete Reward of Umrah (Without Travel)",
+        "أعمال صالحة تعدل أجر حجة وعمرة تامة دون سفر",
+        [
+            "/ibnmajah:1412", "/tirmidhi:324", "/tirmidhi:586", "/abudawud:558",
+        ],
+    ),
+]
+
 HADITH_ENTRIES = [
-    # Category 1: Expiation of Sins Between Two Umrahs
-    {
-        "category": "Expiation of Sins Between Two Umrahs",
-        "category_arabic": "العمرة إلى العمرة كفارة لما بينهما",
-        "url_path": "/bukhari:1773"
-    },
-    {
-        "category": "Expiation of Sins Between Two Umrahs",
-        "category_arabic": "العمرة إلى العمرة كفارة لما بينهما",
-        "url_path": "/muslim:1349a"
-    },
-    {
-        "category": "Expiation of Sins Between Two Umrahs",
-        "category_arabic": "العمرة إلى العمرة كفارة لما بينهما",
-        "url_path": "/tirmidhi:933"
-    },
-    {
-        "category": "Expiation of Sins Between Two Umrahs",
-        "category_arabic": "العمرة إلى العمرة كفارة لما بينهما",
-        "url_path": "/nasai:2629"
-    },
-    {
-        "category": "Expiation of Sins Between Two Umrahs",
-        "category_arabic": "العمرة إلى العمرة كفارة لما بينهما",
-        "url_path": "/ibnmajah:2888"
-    },
-    {
-        "category": "Expiation of Sins Between Two Umrahs",
-        "category_arabic": "العمرة إلى العمرة كفارة لما بينهما",
-        "url_path": "/riyadussalihin:1275"
-    },
-    {
-        "category": "Expiation of Sins Between Two Umrahs",
-        "category_arabic": "العمرة إلى العمرة كفارة لما بينهما",
-        "url_path": "/mishkat:2526"
-    },
-
-    # Category 2: Eliminating Poverty and Sins (Following up between Hajj and Umrah)
-    {
-        "category": "Removal of Poverty and Sins via Alternating Hajj & Umrah",
-        "category_arabic": "نفي الفقر والذنوب بالمتابعة بين الحج والعمرة",
-        "url_path": "/tirmidhi:810"
-    },
-    {
-        "category": "Removal of Poverty and Sins via Alternating Hajj & Umrah",
-        "category_arabic": "نفي الفقر والذنوب بالمتابعة بين الحج والعمرة",
-        "url_path": "/nasai:2630"
-    },
-    {
-        "category": "Removal of Poverty and Sins via Alternating Hajj & Umrah",
-        "category_arabic": "نفي الفقر والذنوب بالمتابعة بين الحج والعمرة",
-        "url_path": "/nasai:2631"
-    },
-    {
-        "category": "Removal of Poverty and Sins via Alternating Hajj & Umrah",
-        "category_arabic": "نفي الفقر والذنوب بالمتابعة بين الحج والعمرة",
-        "url_path": "/ibnmajah:2887"
-    },
-    {
-        "category": "Removal of Poverty and Sins via Alternating Hajj & Umrah",
-        "category_arabic": "نفي الفقر والذنوب بالمتابعة بين الحج والعمرة",
-        "url_path": "/mishkat:2524"
-    },
-    {
-        "category": "Removal of Poverty and Sins via Alternating Hajj & Umrah",
-        "category_arabic": "نفي الفقر والذنوب بالمتابعة بين الحج والعمرة",
-        "url_path": "/mishkat:2525"
-    },
-
-    # Category 3: Umrah in Ramadan is Equivalent to Hajj / Hajj with the Prophet (ﷺ)
-    {
-        "category": "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
-        "category_arabic": "عمرة في رمضان تعدل حجة مع النبي ﷺ",
-        "url_path": "/bukhari:1782"
-    },
-    {
-        "category": "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
-        "category_arabic": "عمرة في رمضان تعدل حجة مع النبي ﷺ",
-        "url_path": "/bukhari:1863"
-    },
-    {
-        "category": "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
-        "category_arabic": "عمرة في رمضان تعدل حجة مع النبي ﷺ",
-        "url_path": "/muslim:1256"
-    },
-    {
-        "category": "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
-        "category_arabic": "عمرة في رمضان تعدل حجة مع النبي ﷺ",
-        "url_path": "/tirmidhi:939"
-    },
-    {
-        "category": "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
-        "category_arabic": "عمرة في رمضان تعدل حجة مع النبي ﷺ",
-        "url_path": "/abudawud:1988"
-    },
-    {
-        "category": "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
-        "category_arabic": "عمرة في رمضان تعدل حجة مع النبي ﷺ",
-        "url_path": "/nasai:2117"
-    },
-    {
-        "category": "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
-        "category_arabic": "عمرة في رمضان تعدل حجة مع النبي ﷺ",
-        "url_path": "/ibnmajah:2991"
-    },
-    {
-        "category": "Umrah in Ramadan Equivalent to Hajj with the Prophet (ﷺ)",
-        "category_arabic": "عمرة في رمضان تعدل حجة مع النبي ﷺ",
-        "url_path": "/mishkat:2530"
-    },
-
-    # Category 4: Umrah Performers are the Honored Guests/Delegation of Allah
-    {
-        "category": "Performers of Umrah are the Honored Delegation of Allah (Wafdullah)",
-        "category_arabic": "المعتمرون وفد الله (مستجابو الدعاء ومغفورو الذنب)",
-        "url_path": "/ibnmajah:2893"
-    },
-    {
-        "category": "Performers of Umrah are the Honored Delegation of Allah (Wafdullah)",
-        "category_arabic": "المعتمرون وفد الله (مستجابو الدعاء ومغفورو الذنب)",
-        "url_path": "/nasai:2625"
-    },
-    {
-        "category": "Performers of Umrah are the Honored Delegation of Allah (Wafdullah)",
-        "category_arabic": "المعتمرون وفد الله (مستجابو الدعاء ومغفورو الذنب)",
-        "url_path": "/nasai:3121"
-    },
-    {
-        "category": "Performers of Umrah are the Honored Delegation of Allah (Wafdullah)",
-        "category_arabic": "المعتمرون وفد الله (مستجابو الدعاء ومغفورو الذنب)",
-        "url_path": "/mishkat:2536"
-    },
-
-    # Category 5: Umrah is the Jihad of Women, the Elderly, and the Weak
-    {
-        "category": "Umrah is the Jihad of Women, the Elderly, and the Weak",
-        "category_arabic": "العمرة جهاد الضعفاء والنساء وكبار السن (جهاد لا قتال فيه)",
-        "url_path": "/bukhari:1520"
-    },
-    {
-        "category": "Umrah is the Jihad of Women, the Elderly, and the Weak",
-        "category_arabic": "العمرة جهاد الضعفاء والنساء وكبار السن (جهاد لا قتال فيه)",
-        "url_path": "/bukhari:2875"
-    },
-    {
-        "category": "Umrah is the Jihad of Women, the Elderly, and the Weak",
-        "category_arabic": "العمرة جهاد الضعفاء والنساء وكبار السن (جهاد لا قتال فيه)",
-        "url_path": "/nasai:2626"
-    },
-    {
-        "category": "Umrah is the Jihad of Women, the Elderly, and the Weak",
-        "category_arabic": "العمرة جهاد الضعفاء والنساء وكبار السن (جهاد لا قتال فيه)",
-        "url_path": "/ibnmajah:2901"
-    },
-    {
-        "category": "Umrah is the Jihad of Women, the Elderly, and the Weak",
-        "category_arabic": "العمرة جهاد الضعفاء والنساء وكبار السن (جهاد لا قتال فيه)",
-        "url_path": "/bulugh:709"
-    },
-
-    # Category 6: Reward and Merit Scale with Hardship and Expenditure
-    {
-        "category": "Reward of Umrah is According to Hardship and Expenditure",
-        "category_arabic": "أجر العمرة على قدر النصب والنفقة",
-        "url_path": "/bukhari:1787"
-    },
-    {
-        "category": "Reward of Umrah is According to Hardship and Expenditure",
-        "category_arabic": "أجر العمرة على قدر النصب والنفقة",
-        "url_path": "/ibnmajah:3000"
-    },
-
-    # Category 7: Virtues of the Core Rites of Umrah (Tawaf and Touching the Corners)
-    {
-        "category": "Virtues of Tawaf and Touching the Sacred Corners during Umrah",
-        "category_arabic": "فضل الطواف بالبيت واستلام الحجر والركن اليماني",
-        "url_path": "/tirmidhi:959"
-    },
-    {
-        "category": "Virtues of Tawaf and Touching the Sacred Corners during Umrah",
-        "category_arabic": "فضل الطواف بالبيت واستلام الحجر والركن اليماني",
-        "url_path": "/nasai:2919"
-    },
-    {
-        "category": "Virtues of Tawaf and Touching the Sacred Corners during Umrah",
-        "category_arabic": "فضل الطواف بالبيت واستلام الحجر والركن اليماني",
-        "url_path": "/mishkat:2579"
-    },
-
-    # Category 8: Blessed Return and Supplication of the Pilgrim
-    {
-        "category": "Supplication and Blessed Return from Umrah",
-        "category_arabic": "دعاء وفضل الرجوع من العمرة",
-        "url_path": "/bukhari:1797"
-    },
-    {
-        "category": "Supplication and Blessed Return from Umrah",
-        "category_arabic": "دعاء وفضل الرجوع من العمرة",
-        "url_path": "/muslim:1342"
-    },
-
-    # Category 9: Universal Chorus of the Talbiyah (Cosmic Resonance with Rocks and Trees)
-    {
-        "category": "Universal Chorus of the Talbiyah (Cosmic Resonance with Rocks and Trees)",
-        "category_arabic": "عظيم فضل التلبية ومشاركة الكائنات من حجر وشجر",
-        "url_path": "/ibnmajah:2921"
-    },
-    {
-        "category": "Universal Chorus of the Talbiyah (Cosmic Resonance with Rocks and Trees)",
-        "category_arabic": "عظيم فضل التلبية ومشاركة الكائنات من حجر وشجر",
-        "url_path": "/tirmidhi:828"
-    },
-
-    # Category 10: Perpetual Reward for One Who Dies on Umrah or in Ihram
-    {
-        "category": "Perpetual Reward for One Who Dies on Umrah or in Ihram",
-        "category_arabic": "ثواب من مات معتمراً أو في حال الإحرام يبعث ملبياً",
-        "url_path": "/bukhari:1265"
-    },
-    {
-        "category": "Perpetual Reward for One Who Dies on Umrah or in Ihram",
-        "category_arabic": "ثواب من مات معتمراً أو في حال الإحرام يبعث ملبياً",
-        "url_path": "/muslim:1206a"
-    },
-
-    # Category 11: Seeking the Supplication of the Umrah Pilgrim
-    {
-        "category": "Seeking the Supplication of the Umrah Pilgrim",
-        "category_arabic": "طلب الدعاء من المعتمر واستجابة دعائه",
-        "url_path": "/tirmidhi:3562"
-    },
-    {
-        "category": "Seeking the Supplication of the Umrah Pilgrim",
-        "category_arabic": "طلب الدعاء من المعتمر واستجابة دعائه",
-        "url_path": "/abudawud:1498"
-    },
-    {
-        "category": "Seeking the Supplication of the Umrah Pilgrim",
-        "category_arabic": "طلب الدعاء من المعتمر واستجابة دعائه",
-        "url_path": "/riyadussalihin:713"
-    },
-
-    # Category 12: Threefold Mercy & Supplication for Shaving the Head (Halq)
-    {
-        "category": "Threefold Mercy & Supplication for Shaving the Head (Halq)",
-        "category_arabic": "فضل الحلق والتقصير وتثليث الرحمة للمحلقين",
-        "url_path": "/bukhari:1727"
-    },
-    {
-        "category": "Threefold Mercy & Supplication for Shaving the Head (Halq)",
-        "category_arabic": "فضل الحلق والتقصير وتثليث الرحمة للمحلقين",
-        "url_path": "/bukhari:1728"
-    },
-    {
-        "category": "Threefold Mercy & Supplication for Shaving the Head (Halq)",
-        "category_arabic": "فضل الحلق والتقصير وتثليث الرحمة للمحلقين",
-        "url_path": "/muslim:1301"
-    },
-
-    # Category 13: Virtues of Sa'i & Counting Tawaf Circuits as Freeing Slaves
-    {
-        "category": "Virtues of Sa'i & Counting Tawaf Circuits as Freeing Slaves",
-        "category_arabic": "فضل السعي بين الصفا والمروة وإحصاء الطواف كعتق الرقاب",
-        "url_path": "/ibnmajah:2956"
-    },
-
-    # Category 14: Entering Ihram from Masjid al-Aqsa to the Sacred Mosque
-    {
-        "category": "Entering Ihram from Masjid al-Aqsa to the Sacred Mosque",
-        "category_arabic": "الإهلال بالعمرة من المسجد الأقصى ومغفرة الذنوب",
-        "url_path": "/abudawud:1741"
-    },
-    {
-        "category": "Entering Ihram from Masjid al-Aqsa to the Sacred Mosque",
-        "category_arabic": "الإهلال بالعمرة من المسجد الأقصى ومغفرة الذنوب",
-        "url_path": "/ibnmajah:3001"
-    },
-
-    # Category 15: Heavenly Origin and Day of Resurrection Testimony of the Black Stone
-    {
-        "category": "Heavenly Origin and Day of Resurrection Testimony of the Black Stone",
-        "category_arabic": "أصل الحجر الأسود من الجنة وشهادته لمن استلمه يوم القيامة",
-        "url_path": "/tirmidhi:877"
-    },
-    {
-        "category": "Heavenly Origin and Day of Resurrection Testimony of the Black Stone",
-        "category_arabic": "أصل الحجر الأسود من الجنة وشهادته لمن استلمه يوم القيامة",
-        "url_path": "/tirmidhi:961"
-    },
-    {
-        "category": "Heavenly Origin and Day of Resurrection Testimony of the Black Stone",
-        "category_arabic": "أصل الحجر الأسود من الجنة وشهادته لمن استلمه يوم القيامة",
-        "url_path": "/ibnmajah:2944"
-    },
-
-    # Category 16: Miracle, Nourishment & Cure of Zamzam Water
-    {
-        "category": "Miracle, Nourishment & Cure of Zamzam Water",
-        "category_arabic": "بركة ماء زمزم والشرب بنية الاستجابة والشفاء",
-        "url_path": "/ibnmajah:3062"
-    },
-    {
-        "category": "Miracle, Nourishment & Cure of Zamzam Water",
-        "category_arabic": "بركة ماء زمزم والشرب بنية الاستجابة والشفاء",
-        "url_path": "/muslim:2473"
-    },
-
-    # Category 17: 100,000x Multiplied Prayer in Masjid al-Haram during Umrah
-    {
-        "category": "100,000x Multiplied Prayer in Masjid al-Haram during Umrah",
-        "category_arabic": "مضاعفة الصلاة في المسجد الحرام بمائة ألف صلاة",
-        "url_path": "/ibnmajah:1406"
-    },
-
-    # Category 18: The Prophet's Sunnah of Four Umrahs in Dhu al-Qa'dah
-    {
-        "category": "The Prophet's Sunnah of Four Umrahs in Dhu al-Qa'dah",
-        "category_arabic": "سنة النبي ﷺ في أداء العمرة في ذي القعدة",
-        "url_path": "/bukhari:1778"
-    },
-    {
-        "category": "The Prophet's Sunnah of Four Umrahs in Dhu al-Qa'dah",
-        "category_arabic": "سنة النبي ﷺ في أداء العمرة في ذي القعدة",
-        "url_path": "/muslim:1253a"
-    },
-
-    # Category 19: Deeds Equivalent to the Complete Reward of Umrah (Without Travel)
-    {
-        "category": "Deeds Equivalent to the Complete Reward of Umrah (Without Travel)",
-        "category_arabic": "أعمال صالحة تعدل أجر حجة وعمرة تامة دون سفر",
-        "url_path": "/ibnmajah:1412"
-    },
-    {
-        "category": "Deeds Equivalent to the Complete Reward of Umrah (Without Travel)",
-        "category_arabic": "أعمال صالحة تعدل أجر حجة وعمرة تامة دون سفر",
-        "url_path": "/tirmidhi:324"
-    },
-    {
-        "category": "Deeds Equivalent to the Complete Reward of Umrah (Without Travel)",
-        "category_arabic": "أعمال صالحة تعدل أجر حجة وعمرة تامة دون سفر",
-        "url_path": "/tirmidhi:586"
-    },
-    {
-        "category": "Deeds Equivalent to the Complete Reward of Umrah (Without Travel)",
-        "category_arabic": "أعمال صالحة تعدل أجر حجة وعمرة تامة دون سفر",
-        "url_path": "/abudawud:558"
-    }
+    {"category": category, "category_arabic": category_arabic, "url_path": path}
+    for category, category_arabic, paths in CATEGORIES
+    for path in paths
 ]
 
 def fetch_html(url_path):
@@ -478,7 +275,7 @@ def parse_hadith_page(url_path, category, category_arabic):
 
 def merge_records(existing, scraped):
     """Update existing records by id and append new ones, keeping any
-    records (e.g. those added by update_dataset.py) that were not scraped."""
+    records (some were added by hand) that were not scraped."""
     scraped_by_id = {r["id"]: r for r in scraped}
     merged = [scraped_by_id.pop(r["id"], r) for r in existing]
     merged.extend(r for r in scraped if r["id"] in scraped_by_id)
@@ -563,20 +360,24 @@ def generate_markdown(data, md_path):
             }
         categories[cat]["hadiths"].append(h)
 
+    collections = set(h["collection"] for h in data)
+
     lines = []
-    lines.append("# Fazā'il of 'Umrah (فضائل العمرة) from Sunnah.com\n")
-    lines.append("> **Comprehensive compilation of prophetic hadiths on the virtues, spiritual merits, and rewards of performing 'Umrah, scraped directly from [Sunnah.com](https://sunnah.com).**\n")
+    lines.append("# Fazā'il of 'Umrah (فضائل العمرة) — Comprehensive Compendium\n")
+    lines.append("> **Comprehensive compilation of prophetic hadiths on the virtues, spiritual merits, and rewards of performing 'Umrah.**\n")
     lines.append(f"**Total Hadiths Compiled:** {len(data)}  \n")
-    lines.append(f"**Collections Included:** Sahih al-Bukhari, Sahih Muslim, Jami` at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, Sunan Abi Dawud, Riyad as-Salihin, Mishkat al-Masabih, Bulugh al-Maram.\n")
+    lines.append(f"**Thematic Categories:** {len(categories)}  \n")
+    lines.append(f"**Collections Included:** {', '.join(sorted(collections))}.\n")
     lines.append("\n---\n")
 
     lines.append("## Table of Contents")
     for i, (cat_name, cat_obj) in enumerate(categories.items(), 1):
-        lines.append(f"{i}. [{cat_name} ({cat_obj['arabic']})](#{cat_name.lower().replace(' ', '-').replace('&', '').replace('(', '').replace(')', '').replace(',', '')})")
+        slug = cat_name.lower().replace(' ', '-').replace('&', '').replace('(', '').replace(')', '').replace(',', '').replace("'", "")
+        lines.append(f"{i}. [{cat_name} ({cat_obj['arabic']})](#{slug})")
     lines.append("\n---\n")
 
     for cat_name, cat_obj in categories.items():
-        anchor = cat_name.lower().replace(' ', '-').replace('&', '').replace('(', '').replace(')', '').replace(',', '')
+        slug = cat_name.lower().replace(' ', '-').replace('&', '').replace('(', '').replace(')', '').replace(',', '').replace("'", "")
         lines.append(f"## {cat_name}")
         lines.append(f"### {cat_obj['arabic']}\n")
 
@@ -586,7 +387,7 @@ def generate_markdown(data, md_path):
             if h.get('grade'):
                 lines.append(f"- **Grade:** `{h['grade']}`")
             if h.get('chapter_english'):
-                lines.append(f"- **Chapter:** {h['chapter_english']} / {h['chapter_arabic']}")
+                lines.append(f"- **Chapter:** {h['chapter_english']} / {h.get('chapter_arabic', '')}")
             if h.get('in_book_reference'):
                 lines.append(f"- **In-Book Reference:** {h['in_book_reference']}")
             lines.append("")
