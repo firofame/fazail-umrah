@@ -1,13 +1,7 @@
 # Handover
 
-Static site + dataset of hadith on the virtues of Umrah with Malayalam narration, served by GitHub Pages from `main`.
-
-## Decisions (why)
-
-- Plain static files (`.nojekyll`), no build server: `build_web.py` regenerates `index.html`; rebuild before pushing data changes.
-- The scraper and `--validate-only` are non-destructive, so a failed scrape can't wipe the dataset.
-- A one-off migration script was deleted once done.
+What the code can't tell you: options we rejected, and why. The code already shows what we chose.
 
 ## Rejected options
 
-- None recorded yet. Add them here as they come up.
+- Jekyll on GitHub Pages: `.nojekyll` serves the files as they are, and `index.html` is built locally.
